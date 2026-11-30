@@ -31,28 +31,15 @@
 
 static io_stream_t tmc_uart;
 
-static void trinamic_on_driver_preinit (
-    motor_map_t motor,
-    trinamic_driver_config_t *config)
+// The TMC2209 UART addresses are strapped on the board per driver socket:
+// X = 0, Y = 2, Z = 1, E0 = 3 (same as Marlin and Klipper use for this board).
+// Look up by motor id, not axis, so a ganged motor on the E0 socket gets 3.
+static void trinamic_on_driver_preinit (motor_map_t motor, trinamic_driver_config_t *config)
 {
-    switch(motor.axis) {
+    static const uint8_t tmc_address[] = { 0, 2, 1, 3 };
 
-        case X_AXIS:
-            config->address = 0;
-            break;
-
-        case Y_AXIS:
-            config->address = 2;
-            break;
-
-        case Z_AXIS:
-            config->address = 1;
-            break;
-
-        default:
-            config->address = motor.id;
-            break;
-    }
+    if(motor.id < sizeof(tmc_address))
+        config->address = tmc_address[motor.id];
 }
 
 TMC_uart_write_datagram_t *tmc_uart_read (trinamic_motor_t driver, TMC_uart_read_datagram_t *dgr)
